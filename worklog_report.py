@@ -83,6 +83,7 @@ def fetch_my_worklogs(issue_key, year, month, account_id):
             continue
         rows.append({
             "date": started,
+            "seconds": wl["timeSpentSeconds"],
             "hours": round(wl["timeSpentSeconds"] / 3600, 2),
             "comment": extract_text(wl.get("comment")),
         })
@@ -113,7 +114,9 @@ def generate(year, month):
             d = wl["date"].isoformat()
             if d not in by_date:
                 by_date[d] = {"summaries": [], "hours": 0, "comments": []}
-            by_date[d]["summaries"].append(f"{summary} ({wl['hours']})")
+            secs = wl["seconds"]
+            h, m = secs // 3600, (secs % 3600) // 60
+            by_date[d]["summaries"].append(f"{summary} ({h}h{f' {m}m' if m else ''})")
             by_date[d]["hours"] = round(by_date[d]["hours"] + wl["hours"], 2)
             if wl["comment"]:
                 by_date[d]["comments"].append(wl["comment"])
@@ -131,6 +134,13 @@ def generate(year, month):
 
 if __name__ == "__main__":
     today = date.today()
-    y = int(sys.argv[1]) if len(sys.argv) > 1 else today.year
-    m = int(sys.argv[2]) if len(sys.argv) > 2 else today.month
+    if len(sys.argv) > 2:
+        y, m = int(sys.argv[1]), int(sys.argv[2])
+    else:
+        y_in = input(f"Year [{today.year}]: ").strip()
+        m_in = input(f"Month [{today.month}]: ").strip()
+        y = int(y_in) if y_in else today.year
+        m = int(m_in) if m_in else today.month
+    if not (1 <= m <= 12):
+        sys.exit(f"Invalid month: {m}")
     generate(y, m)
